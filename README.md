@@ -24,6 +24,30 @@ Pressione Enter para avançar entre os exemplos. Para rodar tudo de uma vez, use
 
 Os erros ficam em arquivos separados porque a análise semântica exige uma árvore válida. Nos três primeiros exemplos, a compilação termina com status 1 e não produz instruções. O script prossegue para o próximo exemplo. Nos dois últimos, ele salva o código em um arquivo temporário, exibe as instruções e executa esse arquivo em outro processo.
 
+## Execução individual dos programas-teste
+
+Execute os comandos abaixo na raiz do projeto, com Java 17 ou superior.
+
+| Programa | Comando | Resultado esperado |
+|---|---|---|
+| Erro léxico | `java -jar dist/compilador.jar code/apresentacao/01_lexico.txt` | Caractere inválido `@` |
+| Erro sintático | `java -jar dist/compilador.jar code/apresentacao/02_sintatico.txt` | Ausência de `;` |
+| Erro semântico | `java -jar dist/compilador.jar code/apresentacao/03_semantico.txt` | Incompatibilidade entre `int` e `string` |
+| Declaração de variáveis e main | `java -jar dist/compilador.jar code/apresentacao/04_variaveis.txt` | `24` |
+| Função simples e main | `java -jar dist/compilador.jar code/apresentacao/05_funcao.txt` | `13` |
+
+## Opções de execução
+
+| Opção | Comando | Finalidade |
+|---|---|---|
+| `--analise` | `java -jar dist/compilador.jar --analise code/apresentacao/05_funcao.txt` | Exibe tokens, AST, resoluções de identificadores e análise semântica |
+| `--codigo` | `java -jar dist/compilador.jar --codigo code/apresentacao/05_funcao.txt` | Exibe o código TAM gerado |
+| `--gerar` | `java -jar dist/compilador.jar --gerar code/apresentacao/05_funcao.txt soma.tam` | Salva o código gerado em um arquivo `.tam` |
+| `--executar` | `java -jar dist/compilador.jar --executar soma.tam` | Executa o arquivo `.tam` previamente gerado |
+| Apresentação completa | `bash apresentar.sh --pausar` | Executa os cinco programas com pausas entre eles |
+
+> Caso sejam encontrados erros léxicos, sintáticos ou semânticos, a geração de código é interrompida. Avisos não impedem a execução.
+
 ### Como explicar a chamada de função
 
 No último programa, acompanhe estas instruções na tela.
