@@ -1,6 +1,9 @@
 package com.compiladores.visitor;
 
 import com.compiladores.ast.Ast.Program;
+import com.compiladores.ast.Ast.CallExpr;
+import com.compiladores.symbols.Symbol;
+import java.util.Map;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -11,6 +14,8 @@ import java.util.List;
  * vale a ordem em que foram encontrados). Avisos não impedem a geração de código.
  */
 public final class SemanticAnalyzer {
+    private Map<CallExpr, Symbol> calls = Map.of();
+    public Map<CallExpr, Symbol> getCallDeclarations() { return calls; }
     private final List<String> errors = new ArrayList<>();
     private final List<String> warnings = new ArrayList<>();
 
@@ -18,7 +23,8 @@ public final class SemanticAnalyzer {
         if (program == null) return;
         IdentificationVisitor ids = new IdentificationVisitor();
         ids.analyze(program);
-        TypeChecker types = new TypeChecker(ids.getCallDeclarations());
+        calls = ids.getCallDeclarations();
+        TypeChecker types = new TypeChecker(calls);
         types.check(program);
         errors.addAll(ids.getErrors());
         errors.addAll(types.getErrors());

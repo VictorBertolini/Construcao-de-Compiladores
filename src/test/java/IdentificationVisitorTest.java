@@ -37,6 +37,7 @@ class IdentificationVisitorTest {
     @Test
     void declApontaParaDeclaracaoCertaMesmoComSombreamento() {
         Program program = parse("int x = 10;\nfunction int f(int x) {\n int y = x;\n { int x = y; y = x; }\n return x;\n}");
+        new IdentificationVisitor().analyze(program);
         FunctionDecl function = (FunctionDecl) program.items.get(1);
         VarDecl y = (VarDecl) function.body.statements.get(0);
         assertSame(function.params.get(0), ((Id) y.initial).decl.declaration);

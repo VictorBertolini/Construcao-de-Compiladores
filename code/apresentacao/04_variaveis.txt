@@ -1,0 +1,8 @@
+int preco = 8;
+
+function void main() {
+    int quantidade = 3;
+    int total;
+    total = preco * quantidade;
+    print(total);
+}

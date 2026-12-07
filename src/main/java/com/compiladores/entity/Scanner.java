@@ -262,6 +262,5 @@ public class Scanner {
     private void reportarErro(String errorText, int lineInit, int columnInit) {
         String mensagem = "[linha " + lineInit + ", coluna " + columnInit + "] " + errorText;
         errors.add(mensagem);
-        System.err.println(mensagem);
     }
 }

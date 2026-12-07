@@ -13,3 +13,8 @@ Declaramos que foram utilizadas ferramentas de Inteligência Artificial na reali
 - Conceitos teóricos: auxílio na compreensão e esclarecimento de conceitos teóricos relacionados à disciplina.
 - Conferir se os desenhos feitos estavam corretos e uso do Claude-Code para conferir se o código, seus testes e 
   outras partes do código implementadas pelo grupo estavam corretas.
+
+## Entrega final
+
+- O ChatGPT (Codex) foi usado na implementação do gerador de código, da máquina de pilha e da interface de linha de comando.
+- Também auxiliou na preparação dos programas de apresentação, nos testes de execução, na correção da preparação do teste de sombreamento e na documentação.

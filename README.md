@@ -1,139 +1,105 @@
-# Checkpoint 5 — Verificador de Tipos
+# Entrega final — Compilador e gerador de código
 
-Grupo: Sthephanny Caroline e Victor Bertolini.
-As regras e as decisões estão no papel (`tipos-a-mao.pdf`); este README diz onde
-cada uma está no código.
+**Grupo** — Sthephanny Caroline e Victor Bertolini
 
-## Como executar
+O compilador lê o fonte, verifica a sintaxe e os tipos, gera instruções de pilha e executa o programa. A máquina virtual recebe somente o texto gerado. O JAR em `dist/` já está compilado para Java 17 ou superior.
 
-```bash
-mvn test                      # JUnit: CP2, CP3, CP4 e CP5
-```
+## Apresentação
 
-Sem Maven (Java 17+), a partir da pasta do projeto:
+Na pasta que contém este README, execute no Linux ou no Git Bash:
 
 ```bash
-mkdir -p out
-javac -encoding UTF-8 -d out $(find src/main/java -name '*.java') \
-      src/test/java/Cp3SmokeTest.java src/test/java/Cp4SmokeTest.java src/test/java/Cp5SmokeTest.java
-java -ea -cp out Cp5SmokeTest     # OK: 114 verificações CP5.
-java -ea -cp out Cp4SmokeTest     # regressão CP4
-java -ea -cp out Cp3SmokeTest     # regressão CP3
-java -cp out com.compiladores.Main   # analisa code/main.txt
+bash apresentar.sh --pausar
 ```
 
-## Pipeline
+Pressione Enter para avançar entre os exemplos. Para rodar tudo de uma vez, use `bash apresentar.sh`. O script procura o Java no PATH, em JAVA_HOME e no runtime local do JetBrains Toolbox para Linux. O Maven só é necessário para a opção de testes via Maven.
 
-`Parser` → (AST válida) → `IdentificationVisitor` (CP4) → `TypeChecker` (CP5).
-`SemanticAnalyzer` roda as duas passadas, junta os erros e diz se pode seguir
-para a geração de código (`canGenerateCode()`): **com qualquer erro, não segue**.
-Avisos não impedem a geração.
+| Arquivo em `code/apresentacao/` | O que mostrar | Resultado esperado |
+|---|---|---|
+| `01_lexico.txt` | O scanner encontra um caractere fora do alfabeto | `@` na linha 2, coluna 20 |
+| `02_sintatico.txt` | Falta o ponto e vírgula depois de `print("Olá")` | O parser encontra `}` na linha 3 quando esperava `;` |
+| `03_semantico.txt` | A declaração é válida pela gramática, mas o valor é incompatível | Linha 2, `idade` espera `int` e recebe `string` |
+| `04_variaveis.txt` | A global `preco` vale 8. O `main` declara `quantidade` e `total` | Imprime `24` |
+| `05_funcao.txt` | O `main` chama `soma(10, 3)`, guarda o retorno e o imprime | Imprime `13` |
 
-## Como os tipos estão representados
+Os erros ficam em arquivos separados porque a análise semântica exige uma árvore válida. Nos três primeiros exemplos, a compilação termina com status 1 e não produz instruções. O script prossegue para o próximo exemplo. Nos dois últimos, ele salva o código em um arquivo temporário, exibe as instruções e executa esse arquivo em outro processo.
 
-| Onde | O quê |
-|---|---|
-| `types/Tipo.java` | `enum` com `int`, `long`, `float`, `double`, `boolean`, `string`, `void`, além de `ERROR` (tipo de erro) e `ANY` (só no parâmetro de `print`). Os numéricos têm um posto: int < long < float < double. |
-| `Ast.Expr.inferredType` | Tipo calculado de cada expressão. É **a única mudança na hierarquia** de nós. |
-| `Symbol.tipo` | Tipo da variável/parâmetro, ou tipo de retorno da rotina (`void` em procedimento). |
-| `Symbol.paramTypes` | Assinatura: tipos dos parâmetros (`null` em variáveis). Preenchido pelo CP4. |
+### Como explicar a chamada de função
 
-O CP4 passou a declarar no nível 0, antes do programa, as rotinas predefinidas
-`print(qualquer)` (procedimento) e `read()` (função que devolve `string`).
-Elas aparecem nas resoluções com linha 0.
+No último programa, acompanhe estas instruções na tela.
 
-## Onde fica cada regra
+1. A execução começa com `CALL fn_main`. A instrução seguinte é `HALT`, para encerrar quando o principal retornar.
+2. Dentro do principal, `PUSH int` reserva a variável `resultado`. Os dois `LOADL` empilham 10 e 3, nessa ordem.
+3. `CALL fn_soma` cria o registro de ativação. A função lê os argumentos em `LB -2` e `LB -1`. O operador `BINARY +` soma os dois valores.
+4. `RETURN 1 2` preserva um resultado e retira os dois argumentos junto com o registro da chamada. O valor 13 fica no topo da pilha de quem chamou.
+5. `STORE LB 3` grava 13 em `resultado`. O `LOAD` recupera o valor e `PRINT` o imprime.
 
-| Regra do papel | Código |
-|---|---|
-| [LIT-INT], [LIT-REAL], [LIT-STR], [LIT-BOOL] | `TypeChecker.visitIntLiteral` … `visitBoolLiteral` |
-| [ID] | `TypeChecker.visitId` |
-| [ARIT], [CONCAT], [MOD], [REL], [IGUAL], [LOG] | `TypeRules.binary` (um `case` por grupo), chamado por `visitBin` |
-| [NOT], [NEG] | `TypeRules.unary`, chamado por `visitUnary` |
-| [ALARGA] e [ATRIB] | `TypeRules.assignable`; usados em `visitAssign`, `visitVarDecl`, `visitReturn` e nos argumentos |
-| [DECL] | `TypeChecker.visitVarDecl` |
-| [IF], [WHILE], [FOR] | `TypeChecker.condition`, chamado por `visitBranch`, `visitWhile` e `visitFor` |
-| [RET], [RET-VOID] | `TypeChecker.visitReturn` (rotina corrente guardada em `routineName`/`routineReturn`) |
-| [RET-CAMINHOS] | `ReturnAnalyzer` (visitor próprio), chamado em `TypeChecker.routine` |
-| [CHAMADA], [CHAMADA-PROC], [CHAMADA-CMD] | `TypeChecker.call` (com `asStatement`) |
-| Sem cascata | `ERROR` é aceito por `assignable`/`binary`/`unary` sem nova mensagem |
-| Variável sem valor (aviso) | conjunto `assigned` no `TypeChecker` (`visitIf`, `visitWhile`, `visitFor`, `visitId`) |
+## Rodar um arquivo por vez
 
-## Onde fica cada decisão
+Com Java 17+ no PATH, estes comandos funcionam no Linux e no Windows.
 
-| # | Decisão | Código | Teste |
-|---|---|---|---|
-| 1 | Alargamento int→long→float→double; o inverso é erro | `TypeRules.assignable` | `d01_alargamento` |
-| 2 | Não há `char` na linguagem | `TypeChecker.visitCharLiteral` (e o parser recusa `char`) | `d02_sem_char` |
-| 3 | `boolean` não entra em aritmética; condição só aceita `boolean` | `TypeRules.binary`/`unary`, `TypeChecker.condition` | `d03_bool_aritmetica`, `cond_int` |
-| 4 | `string`: `equal` e `+` (string+string); sem `<` | `TypeRules.binary` | `d04_string` |
-| 5 | `equal`: numéricos entre si; os demais tipos só com o mesmo tipo | `TypeRules.binary` (`case "equal"`) | `d05_equal_tipos` |
-| 6 | Função como comando: valor descartado | `TypeChecker.visitCallStmt` | `d06_funcao_comando` |
-| 7 | Sem recursão mútua (decisão do CP4) | `IdentificationVisitor` (declara antes de usar) | `d07_recursao_mutua` |
-| 8 | Argumento aceita o mesmo alargamento da atribuição | `TypeRules.acceptsArgument` | `d08_argumentos` |
-| 9 | Análise estrutural do `return` | `ReturnAnalyzer` | `d09_return_caminhos` |
-| 10 | Sem sobrecarga (redeclaração, CP4) | `IdentificationVisitor.declare` | `d10_sobrecarga` |
-| 11 | Nome de rotina sem parênteses é erro | `TypeChecker.visitId`, `visitAssign` | `d11_sem_parenteses` |
-
-**Representação na TAM (só registrada, sem implementar):** `int` e `boolean` ocupam
-1 palavra. `long`, `float` e `double` também ficam em 1 palavra cada; a conversão
-implícita vira uma instrução de conversão antes do uso. `string` é um endereço
-(1 palavra) que aponta para os caracteres no heap.
-
-## Formato das mensagens
-
-Saída de `SemanticAnalyzer.report()`, a mesma de `test/esperado/`:
-
-```
-ERROS
-linha L: <mensagem>
-AVISOS
-linha L: aviso: <mensagem>
+```bash
+java -jar dist/compilador.jar
+java -jar dist/compilador.jar code/apresentacao/04_variaveis.txt
+java -jar dist/compilador.jar --codigo code/apresentacao/05_funcao.txt
+java -jar dist/compilador.jar --gerar code/apresentacao/05_funcao.txt soma.tam
+java -jar dist/compilador.jar --executar soma.tam
+java -jar dist/compilador.jar --analise code/exemplo_cp5.txt
 ```
 
-Uma lista vazia aparece como `(nenhum)`. Os erros do CP4 e do CP5 vêm juntos,
-ordenados por linha; na mesma linha, valem a ordem em que foram encontrados.
-Se o parser rejeita o programa, a saída é `REJEITADO NA ANÁLISE SINTÁTICA`
-seguida dos erros do parser.
+Sem argumentos, o compilador executa `code/main.txt`. A opção `--codigo` mostra as instruções sem executá-las. A opção `--gerar` grava o arquivo apenas se a compilação passar. Se o arquivo já existir e a compilação falhar, a versão antiga permanece. Use `--analise` para examinar tokens, árvore, código reimpresso, vínculos e tipos, inclusive nos exemplos antigos sem `main`.
 
-| Situação | Mensagem |
+## Organização
+
+| Arquivo ou pasta em `src/main/java/com/compiladores/` | Responsabilidade |
 |---|---|
-| Operador binário | `operador '+' não aceita int e string` |
-| Operador unário | `operador 'not' não aceita int` |
-| Condição | `condição de 'if' deve ser boolean, mas é int` (`if`, `elif`, `while`, `for`) |
-| Atribuição | `atribuição a 'x': esperado int, veio double` |
-| Inicialização | `inicialização de 'x': esperado long, veio float` |
-| Return com tipo errado | `'return' em 'f': esperado int, veio string` |
-| Return sem valor | `'return' sem valor na função 'g', que retorna double` |
-| Return em procedimento | `'return' com valor no procedimento 'p'` |
-| Caminho sem return | `função 'f' pode terminar sem 'return'` (linha da função) |
-| Aridade | `'fat' espera 1 argumento(s), recebeu 2` |
-| Argumento | `argumento 1 de 'mostra': esperado string, veio int` |
-| Não é rotina | `'b' não é função nem procedimento` |
-| Procedimento em expressão | `procedimento 'p' usado como expressão` |
-| Rotina sem parênteses | `'um' é função e foi usado sem parênteses` |
-| Atribuir a rotina | `'um' é função e não pode receber atribuição` |
-| Aviso | `aviso: 'y' pode ser usada sem valor` (uma vez por variável) |
+| `Main.java` | Leitura de arquivos, opções do terminal e diagnósticos |
+| `Compiler.java` | Coordenação das fases e interrupção em caso de erro |
+| `entity/` e `ast/` | Scanner, parser LL(1) e árvore de sintaxe abstrata |
+| `visitor/SemanticAnalyzer.java` | Identificação, tipos e vínculos das chamadas |
+| `codegen/CodeGenerator.java` | Percurso da árvore tipada, endereços, rótulos e instruções |
+| `codegen/TamMachine.java` | Resolução de rótulos e execução do código gerado |
 
-## Variáveis sem valor (análise conservadora)
+O [README do CP5](README-CP5.md) registra as regras de tipos. A gramática continua em [gramatica-first-follow.md](gramatica-first-follow.md). O modo de execução exige uma rotina global `function void main()` ou `function int main()`. O retorno inteiro do principal é descartado. Para exibir um valor, use `print`.
 
-Uma variável só "tem valor" se foi inicializada ou recebeu atribuição em
-**todos** os caminhos: depois de um `if`, só conta o que foi atribuído em todos os
-ramos (e só se houver `else`); o corpo de `while`/`for` pode não executar, então não
-conta. Parâmetros sempre têm valor. Globais só contam se tiverem inicializador. O
-aviso sai no primeiro uso suspeito de cada variável. Isso também cobre
-`int k = k;`: o CP4 resolve o `k` da direita para a própria declaração, e o CP5
-avisa que ele ainda não tem valor.
+## Geração e execução
 
-## Testes
+A máquina segue o modelo de pilha da TAM proposto no CP5. O formato `.tam` é uma variante textual do grupo, com instruções próprias para conversão, operações e entrada e saída. Use o executor incluído. Não foi verificada compatibilidade com montadores externos.
 
-- `test/programas/*.txt` + `test/esperado/*.txt`: programas obrigatórios
-  (`tipos_valido_completo`, `tipos_erro_expressao`, `cond_int`, `return_incompativel`,
-  `chamada_errada`, `procedimento_expressao`, `varios_erros`), funções
-  (`recursiva`), aviso (`sem_valor`) e um por decisão (`d01`…`d11`).
-- `Cp5SmokeTest.testRules`: cada linha da tabela de operadores, aceita e recusada,
-  sem passar pelo parser.
-- `Cp5SmokeTest.testDecorationAndNested`: tipo gravado nos nós e função
-  **aninhada** usando variável do nível acima. Como o parser não aceita funções
-  aninhadas, a AST é montada à mão.
-- `TypeCheckerTest` e `RegressaoTest` (JUnit), além das suítes antigas do CP2, CP3 e CP4.
+Cada valor ocupa uma posição da pilha. A implementação usa valores Java, inclusive referências a strings. As globais são inicializadas na ordem do fonte antes de chamar o principal. A base global `SB` vale zero. A base local `LB` muda a cada chamada.
+
+| Deslocamento relativo a LB | Conteúdo |
+|---|---|
+| `-n` até `-1` | Parâmetros por valor, da esquerda para a direita |
+| `0` | Elo estático, sempre global pela gramática do projeto |
+| `1` | Elo dinâmico, base do chamador |
+| `2` | Endereço da próxima instrução do chamador |
+| `3` em diante | Variáveis locais e temporários |
+
+O gerador usa a declaração resolvida pelo CP4 como chave de endereço. Assim, duas variáveis de mesmo nome em blocos diferentes têm posições independentes. Ao sair do bloco, `POP` libera as posições locais. Um retorno antecipado remove o registro inteiro. A recursão direta cria um registro novo por chamada.
+
+| Instruções | Efeito |
+|---|---|
+| `PUSH`, `POP`, `LOADL`, `LOAD`, `STORE` | Reservar ou liberar posições, empilhar literal, ler e gravar |
+| `CONV`, `BINARY`, `NEG`, `NOT` | Alargamento numérico, operadores binários, menos unário e negação |
+| `JUMP`, `JUMPIF_FALSE`, `JUMPIF_TRUE` | Desvios de seleção, repetição e curto-circuito de `and` e `or` |
+| `CALL`, `RETURN`, `HALT` | Chamada, retorno e parada |
+| `READ`, `PRINT` | Ler uma linha como string e imprimir um valor seguido de quebra de linha |
+
+A divisão de inteiros trunca em direção a zero. Literais inteiros são `int` e reais são `float`, conforme o CP5. O uso de uma variável possivelmente sem valor gera aviso. A máquina inicia a posição com zero, falso ou string vazia, conforme o tipo. A gramática permite funções globais com recursão direta e exige declaração antes do uso.
+
+## Recompilar e testar
+
+Na raiz, com JDK 17+ e Bash, é possível recompilar e testar sem baixar dependências.
+
+```bash
+mkdir -p out/main out/test dist
+javac --release 17 -encoding UTF-8 -d out/main $(find src/main/java -name '*.java')
+javac --release 17 -encoding UTF-8 -cp out/main -d out/test src/test/java/*SmokeTest.java
+for teste in Cp3SmokeTest Cp4SmokeTest Cp5SmokeTest FinalSmokeTest; do
+    java -ea -cp out/main:out/test "$teste" || exit 1
+done
+jar --create --file dist/compilador.jar --main-class com.compiladores.Main -C out/main .
+```
+
+Com Maven e as dependências disponíveis, use `mvn test` para executar também os testes JUnit. O arquivo `FinalSmokeTest.java` cobre os cinco exemplos, recursão, escopos, laços, conversões, entrada, saída, curto-circuito e bloqueio da geração. O arquivo `CodeGeneratorTest.java` integra a suíte final ao JUnit.

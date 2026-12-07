@@ -1,4 +1,8 @@
 function int soma(int a, int b) {
-    return a + b; $ soma dois inteiros $
+    return a + b;
 }
-int total = soma(10, 3.14);
+
+function void main() {
+    int resultado = soma(10, 3);
+    print(resultado);
+}
