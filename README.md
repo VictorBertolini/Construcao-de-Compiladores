@@ -4,26 +4,6 @@
 
 O compilador lê o fonte, verifica a sintaxe e os tipos, gera instruções de pilha e executa o programa. A máquina virtual recebe somente o texto gerado. O JAR em `dist/` já está compilado para Java 17 ou superior.
 
-## Apresentação
-
-Na pasta que contém este README, execute no Linux ou no Git Bash:
-
-```bash
-bash apresentar.sh --pausar
-```
-
-Pressione Enter para avançar entre os exemplos. Para rodar tudo de uma vez, use `bash apresentar.sh`. O script procura o Java no PATH, em JAVA_HOME e no runtime local do JetBrains Toolbox para Linux. O Maven só é necessário para a opção de testes via Maven.
-
-| Arquivo em `code/apresentacao/` | O que mostrar | Resultado esperado |
-|---|---|---|
-| `01_lexico.txt` | O scanner encontra um caractere fora do alfabeto | `@` na linha 2, coluna 20 |
-| `02_sintatico.txt` | Falta o ponto e vírgula depois de `print("Olá")` | O parser encontra `}` na linha 3 quando esperava `;` |
-| `03_semantico.txt` | A declaração é válida pela gramática, mas o valor é incompatível | Linha 2, `idade` espera `int` e recebe `string` |
-| `04_variaveis.txt` | A global `preco` vale 8. O `main` declara `quantidade` e `total` | Imprime `24` |
-| `05_funcao.txt` | O `main` chama `soma(10, 3)`, guarda o retorno e o imprime | Imprime `13` |
-
-Os erros ficam em arquivos separados porque a análise semântica exige uma árvore válida. Nos três primeiros exemplos, a compilação termina com status 1 e não produz instruções. O script prossegue para o próximo exemplo. Nos dois últimos, ele salva o código em um arquivo temporário, exibe as instruções e executa esse arquivo em outro processo.
-
 ## Execução individual dos programas-teste
 
 Execute os comandos abaixo na raiz do projeto, com Java 17 ou superior.
