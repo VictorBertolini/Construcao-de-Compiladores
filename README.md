@@ -4,7 +4,7 @@
 
 O compilador lê o fonte, verifica a sintaxe e os tipos, gera instruções de pilha e executa o programa. A máquina virtual recebe somente o texto gerado. O JAR em `dist/` já está compilado para Java 17 ou superior.
 
-## Execução individual dos programas-teste
+## Execução dos programas-teste
 
 Execute os comandos abaixo na raiz do projeto, com Java 17 ou superior.
 
